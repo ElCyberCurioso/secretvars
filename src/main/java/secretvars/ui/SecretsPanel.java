@@ -58,14 +58,13 @@ public final class SecretsPanel extends JPanel
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         // --- cabecera
-        JLabel help = new JLabel("<html><b>SecretVars</b> &mdash; escribe <code>{{secret:NOMBRE}}</code> en cualquier parte "
-                + "de una petición (línea de petición, cabeceras o cuerpo).<br>"
-                + "El valor real se inserta al enviar; el editor (Repeater, Intruder...) conserva el marcador, así que "
-                + "cambiar un valor aquí afecta a todos los envíos posteriores sin tocar las pestañas guardadas.<br>"
-                + "Modificadores encadenables: <code>|url</code> <code>|b64</code> <code>|b64url</code> "
-                + "<code>|hex</code> <code>|json</code> &mdash; p. ej. <code>Authorization: Basic {{secret:creds|b64}}</code>"
-                + "</html>");
-        add(help, BorderLayout.NORTH);
+        add(new TextLines(
+                "Escribe " + PlaceholderEngine.placeholder("NOMBRE")
+                        + " en cualquier parte de una petición: línea de petición, cabeceras o cuerpo.",
+                "El valor real se inserta al enviar; el editor (Repeater, Intruder...) conserva el marcador.",
+                "Cambiar un valor aquí afecta a todos los envíos posteriores sin tocar las pestañas guardadas.",
+                "Modificadores encadenables: |url  |b64  |b64url  |hex  |json. "
+                        + "Por ejemplo: Authorization: Basic {{secret:creds|b64}}"), BorderLayout.NORTH);
 
         // --- tabla
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
@@ -152,11 +151,11 @@ public final class SecretsPanel extends JPanel
         row3.add(log);
         settingsPanel.add(row3);
 
-        JLabel note = new JLabel("<html><small>Los valores se guardan sin cifrar: ámbito Proyecto en el fichero .burp; "
-                + "ámbito Global en las preferencias de usuario de Burp. Las peticiones realmente enviadas (Logger, "
-                + "historial) sí contienen el valor.</small></html>");
         JPanel row4 = flow();
-        row4.add(note);
+        row4.add(new TextLines(
+                "Los valores se guardan sin cifrar: ámbito Proyecto en el fichero .burp; ámbito Global en las "
+                        + "preferencias de usuario de Burp.",
+                "Las peticiones realmente enviadas (Logger, historial) sí contienen el valor."));
         settingsPanel.add(row4);
 
         add(settingsPanel, BorderLayout.SOUTH);

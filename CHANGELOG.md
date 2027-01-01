@@ -8,6 +8,12 @@ sección de cada versión como notas de la release.
 
 ## [Unreleased]
 
+### Corregido
+
+- Los textos de ayuda de la pestaña SecretVars, el diálogo de secretos y la vista resuelta mostraban código HTML
+  en lugar del texto, porque Burp desactiva el HTML en los componentes de las extensiones. El diálogo también se
+  abría mucho más ancho de lo necesario.
+
 ## [1.0.0] - 2026-11-18
 
 ### Añadido

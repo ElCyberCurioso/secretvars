@@ -9,15 +9,25 @@ import burp.api.montoya.http.HttpService;
 import burp.api.montoya.http.handler.HttpRequestToBeSent;
 import burp.api.montoya.http.handler.RequestToBeSentAction;
 import burp.api.montoya.http.message.HttpHeader;
+import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.http.message.requests.HttpRequest;
 import burp.api.montoya.internal.MontoyaObjectFactory;
 import burp.api.montoya.internal.ObjectFactoryLocator;
 import burp.api.montoya.logging.Logging;
 import burp.api.montoya.persistence.Preferences;
+import burp.api.montoya.ui.UserInterface;
+import burp.api.montoya.ui.editor.RawEditor;
+import burp.api.montoya.ui.editor.extension.ExtensionProvidedHttpRequestEditor;
 import secretvars.core.Scope;
 import secretvars.core.Secret;
 import secretvars.core.SecretStore;
+import secretvars.ui.SecretsPanel;
 
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.Component;
+import java.awt.Container;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -39,7 +49,7 @@ public final class HandlerSimulation
     private static final List<String> failures = new ArrayList<>();
     private static final List<String> logs = new ArrayList<>();
 
-    public static void main(String[] args)
+    public static void main(String[] args) throws Exception
     {
         installFactory();
 
@@ -147,6 +157,25 @@ public final class HandlerSimulation
         truth("h2 dup: ambas cookies en orden", d.indexOf("cookie: a=1\r\n") >= 0
                 && d.indexOf("cookie: a=1") < d.indexOf("cookie: s=NEW.TOKEN.VALUE-mas-largo"));
         truth("h2 dup: cuerpo", d.endsWith("pw=S3cr3t!"));
+
+        // --- Interfaz: Burp desactiva el HTML de Swing (html.disable), así que se vería el código fuente
+        SwingUtilities.invokeAndWait(() -> {
+            SecretsPanel panel = new SecretsPanel(store, settings, null);
+            truth("panel: etiquetas sin HTML", labels(panel).stream().noneMatch(HandlerSimulation::looksLikeHtml));
+            panel.dispose();
+
+            FakeRequest viewed = new FakeRequest(("GET /?a={{secret:nope}}&b={{secret:jwt|rot13}} HTTP/1.1\r\nHost: x\r\n"
+                    + "X-Key: {{secret:password}}\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1), ToolType.REPEATER);
+            List<String> shown = new ArrayList<>();
+            ExtensionProvidedHttpRequestEditor editor =
+                    new ResolvedRequestEditorProvider(uiApi(shown), store).provideHttpRequestEditor(null);
+            editor.setRequestResponse(proxy(HttpRequestResponse.class, (n, x) -> n.equals("request") ? viewed : null));
+            List<String> texts = labels((Container) editor.uiComponent());
+            truth("vista resuelta: etiquetas sin HTML", texts.stream().noneMatch(HandlerSimulation::looksLikeHtml));
+            truth("vista resuelta: variables resueltas", texts.stream().anyMatch(t -> t.startsWith("Resueltas: ") && t.contains("password")));
+            truth("vista resuelta: variables no definidas", texts.contains("No definidas: nope"));
+            truth("vista resuelta: valores enmascarados", shown.get(shown.size() - 1).contains("X-Key: ********\r\n"));
+        });
 
         System.out.println("OK: " + passed + "  FALLOS: " + failures.size());
         failures.forEach(f -> System.out.println("  - " + f));
@@ -414,6 +443,43 @@ public final class HandlerSimulation
             return null;
         });
         return proxy(MontoyaApi.class, (n, a) -> n.equals("logging") ? logging : null);
+    }
+
+    /** API con lo justo para la pestaña de vista resuelta; cada contenido mostrado se añade a {@code shown}. */
+    private static MontoyaApi uiApi(List<String> shown)
+    {
+        JPanel component = new JPanel();
+        RawEditor raw = proxy(RawEditor.class, (n, a) -> {
+            if (n.equals("setContents"))
+            {
+                shown.add(a[0].toString());
+            }
+            return n.equals("uiComponent") ? component : null;
+        });
+        UserInterface ui = proxy(UserInterface.class, (n, a) -> n.equals("createRawEditor") ? raw : null);
+        return proxy(MontoyaApi.class, (n, a) -> n.equals("userInterface") ? ui : null);
+    }
+
+    private static List<String> labels(Container root)
+    {
+        List<String> out = new ArrayList<>();
+        for (Component c : root.getComponents())
+        {
+            if (c instanceof JLabel l && l.getText() != null)
+            {
+                out.add(l.getText());
+            }
+            if (c instanceof Container k)
+            {
+                out.addAll(labels(k));
+            }
+        }
+        return out;
+    }
+
+    private static boolean looksLikeHtml(String text)
+    {
+        return text.toLowerCase(java.util.Locale.ROOT).startsWith("<html") || text.contains("&nbsp;");
     }
 
     private static Preferences preferences(Map<String, Object> data)

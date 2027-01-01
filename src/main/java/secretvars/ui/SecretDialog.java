@@ -81,9 +81,10 @@ public final class SecretDialog
         addRow(form, c, 3, "Valor:", new JScrollPane(value), true);
         addRow(form, c, 4, "Descripción:", desc, false);
 
-        JLabel scopeHelp = new JLabel("<html><small>Proyecto: se guarda en el fichero de proyecto de Burp. "
-                + "Global: en las preferencias de usuario, disponible en todos los proyectos. "
-                + "Si existe en ambos, prevalece el de proyecto.</small></html>");
+        TextLines scopeHelp = new TextLines(
+                "Proyecto: se guarda en el fichero de proyecto de Burp.",
+                "Global: en las preferencias de usuario, disponible en todos los proyectos.",
+                "Si existe en ambos, prevalece el de proyecto.");
         c.gridx = 1;
         c.gridy = 5;
         c.weightx = 1;
