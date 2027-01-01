@@ -66,14 +66,20 @@ Vuelve a cualquier pestaña y envía. La petición no ha cambiado, pero el servi
 
 <img src="docs/images/token-renovado.png" alt="La misma petición de Repeater, sin editar: la respuesta muestra que el servidor ha recibido el token nuevo" width="900">
 
+### Comprueba qué vas a enviar
+
+Cuando una petición contiene marcadores, el editor añade una pestaña **SecretVars** junto a *Pretty*, *Raw* y
+*Hex*. Muestra la petición resuelta, qué variables se han encontrado y cuáles faltan por definir. Los valores van
+enmascarados hasta que marques **Mostrar valores reales**.
+
+<img src="docs/images/vista-resuelta.png" alt="Pestaña SecretVars del editor de peticiones: variables resueltas jwt_admin y api_key, con sus valores enmascarados" width="580">
+
 ### Y además
 
 - **Convierte una selección en secreto.** Selecciona una credencial en la petición y SecretVars la guarda y la
   cambia por su marcador.
 - **Modificadores encadenables.** Codifica el valor al vuelo en URL, Base64, hexadecimal o JSON.
 - **Secretos de proyecto y globales.** Separa las credenciales de cada cliente de las que usas siempre.
-- **Vista previa de la petición.** Una pestaña en el editor muestra cómo quedará la petición, con los valores
-  enmascarados salvo que pidas verlos.
 - **`Content-Length` siempre correcto.** Se recalcula al sustituir, pero se respeta si lo has manipulado a
   propósito, por ejemplo en pruebas de *request smuggling*.
 - **HTTP/1.x y HTTP/2.** En HTTP/1.x, todo lo que no sea un marcador se conserva byte a byte.
@@ -105,7 +111,10 @@ En Windows usa `gradlew.bat build`. El resultado queda en `build/libs/SecretVars
 
 ## Primeros pasos
 
-1. Abre la pestaña **SecretVars** y pulsa **Añadir**. Nombre: `jwt`. Valor: tu token.
+1. Abre la pestaña **SecretVars** y pulsa **Añadir**. Ponle un nombre, por ejemplo `jwt`, pega el valor y guarda.
+
+   <img src="docs/images/nuevo-secreto.png" alt="Diálogo Nuevo secreto con los campos nombre, ámbito, valor y descripción, y el marcador resultante" width="580">
+
 2. En Repeater, escribe el marcador donde iría el token:
 
    ```http
