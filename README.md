@@ -1,75 +1,123 @@
+<div align="center">
+
 # SecretVars
 
+**Tus credenciales, fuera de tus peticiones.**
+
+La extensión de Burp Suite que guarda tokens, API keys y contraseñas en un único sitio<br>
+y los inserta en cada petición justo en el momento de enviarla.
+
 [![Build](https://github.com/ElCyberCurioso/secretvars/actions/workflows/build.yml/badge.svg)](https://github.com/ElCyberCurioso/secretvars/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/ElCyberCurioso/secretvars?label=release)](https://github.com/ElCyberCurioso/secretvars/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Java 17+](https://img.shields.io/badge/java-17%2B-orange)
 ![Burp Montoya API](https://img.shields.io/badge/Burp-Montoya%20API-ff6633)
 
-**Variables secretas para Burp Suite.** Define tokens, API keys, contraseñas o cookies de sesión una sola
-vez y referéncialos en cualquier petición con `{{secret:NOMBRE}}`. El valor real se inserta **en el momento
-del envío**, así que:
+[Funcionalidades](#funcionalidades) ·
+[Instalación](#instalación) ·
+[Primeros pasos](#primeros-pasos) ·
+[Referencia](#referencia) ·
+[Seguridad](#seguridad-y-privacidad) ·
+[Preguntas frecuentes](#preguntas-frecuentes)
 
-- Las pestañas de Repeater (y de cualquier otro editor) **conservan el marcador**, nunca el valor.
-- Si cambias el valor de un secreto, **el siguiente envío de cualquier pestaña usa el valor nuevo**, sin
-  editar ni una sola petición guardada.
+<br>
 
-```http
-GET /api/users/me HTTP/2
-Host: target.local
-Authorization: Bearer {{secret:jwt_admin}}
-X-Api-Key: {{secret:api_key}}
-```
+<img src="docs/images/repeater.png" alt="Repeater de Burp: la petición contiene los marcadores jwt_admin y api_key, y la respuesta muestra que el servidor ha recibido los valores reales" width="900">
 
-## Índice
+<sub>A la izquierda, lo que tú ves y guardas. A la derecha, lo que el servidor ha recibido de verdad.</sub>
 
-- [Características](#características)
-- [Instalación](#instalación)
-- [Uso rápido](#uso-rápido)
-- [Sintaxis y modificadores](#sintaxis-y-modificadores)
-- [Ámbitos](#ámbitos)
-- [Menú contextual](#menú-contextual)
-- [Comportamiento detallado](#comportamiento-detallado)
-- [Seguridad](#seguridad)
-- [Compilar desde el código fuente](#compilar-desde-el-código-fuente)
-- [Contribuir](#contribuir)
-- [Licencia](#licencia)
+</div>
 
-## Características
+## ¿Por qué SecretVars?
 
-- Sustitución en el envío para **Repeater, Intruder, Scanner, Proxy, Sequencer, extensiones**... (configurable
-  por herramienta).
-- Marcadores en la línea de petición, cabeceras y cuerpo, con **modificadores** (`url`, `b64`, `b64url`,
-  `hex`, `json`) encadenables.
-- **Dos ámbitos**: secretos del proyecto (fichero `.burp`) y globales (preferencias de Burp); el de proyecto
-  prevalece.
-- **Menú contextual**: insertar variables, convertir una selección en secreto y **actualizar un secreto con
-  el token seleccionado en una respuesta**.
-- Pestaña **SecretVars** en el editor de peticiones con la vista resuelta (valores enmascarados por defecto).
-- Recalcula `Content-Length` cuando procede y **respeta las manipulaciones deliberadas** (smuggling).
-- HTTP/1.x reescrito byte a byte; HTTP/2 mediante la API estructurada.
-- Los logs de la extensión **nunca** contienen valores, solo nombres de variable.
+En una auditoría, el mismo token acaba copiado en decenas de pestañas de Repeater. Cuando caduca, toca
+buscarlo y pegarlo otra vez en todas. Y cada captura de pantalla que va al informe es una oportunidad de
+filtrar una credencial.
+
+Con SecretVars escribes `{{secret:jwt_admin}}` una vez y te olvidas:
+
+| Sin SecretVars                                            | Con SecretVars                                                     |
+|-----------------------------------------------------------|--------------------------------------------------------------------|
+| El token caduca y hay que editar cada pestaña             | Cambias el valor una vez y todas las pestañas usan el nuevo        |
+| Las credenciales quedan a la vista en Repeater            | En el editor solo aparece el nombre de la variable                 |
+| Hay que tacharlas en cada captura de la petición          | Los secretos que has definido ya no aparecen en ella               |
+| Codificas en Base64 o URL a mano, fuera de la petición    | Añades `\|b64` o `\|url` al marcador                               |
+| Mezclas claves de distintos clientes                      | Cada proyecto guarda las suyas, separadas de las globales          |
+
+## Funcionalidades
+
+### Todos tus secretos en una pestaña
+
+Crea, edita y consulta tus variables desde la pestaña **SecretVars** de Burp. Los valores aparecen
+enmascarados, y de un vistazo ves cuántas veces se ha usado cada secreto y cuándo fue la última.
+
+<img src="docs/images/panel.png" alt="Pestaña SecretVars: tabla de secretos con valores enmascarados, ámbito, descripción y número de usos, y ajustes por herramienta" width="900">
+
+Tú decides en qué herramientas actúa: Repeater, Intruder, Proxy, Scanner, Sequencer, otras extensiones… O la
+desactivas por completo con una sola casilla.
+
+### ¿Token caducado? Actualízalo desde la respuesta
+
+Repite el login, selecciona el token nuevo en la respuesta y elige
+**Extensions › SecretVars › Actualizar valor con la selección**.
+
+<img src="docs/images/menu-contextual.png" alt="Menú contextual sobre una respuesta de login: Extensions, SecretVars, Actualizar valor con la selección, jwt_admin" width="900">
+
+Vuelve a cualquier pestaña y envía. La petición no ha cambiado, pero el servidor ya recibe el token nuevo:
+
+<img src="docs/images/token-renovado.png" alt="La misma petición de Repeater, sin editar: la respuesta muestra que el servidor ha recibido el token nuevo" width="900">
+
+### Y además
+
+- **Convierte una selección en secreto.** Selecciona una credencial en la petición y SecretVars la guarda y la
+  cambia por su marcador.
+- **Modificadores encadenables.** Codifica el valor al vuelo en URL, Base64, hexadecimal o JSON.
+- **Secretos de proyecto y globales.** Separa las credenciales de cada cliente de las que usas siempre.
+- **Vista previa de la petición.** Una pestaña en el editor muestra cómo quedará la petición, con los valores
+  enmascarados salvo que pidas verlos.
+- **`Content-Length` siempre correcto.** Se recalcula al sustituir, pero se respeta si lo has manipulado a
+  propósito, por ejemplo en pruebas de *request smuggling*.
+- **HTTP/1.x y HTTP/2.** En HTTP/1.x, todo lo que no sea un marcador se conserva byte a byte.
+- **No interrumpe tu trabajo.** Si algo falla, la petición sale sin modificar; nunca se bloquea el tráfico.
 
 ## Instalación
 
-1. Descarga `SecretVars-x.y.z.jar` de la [última release](https://github.com/ElCyberCurioso/secretvars/releases/latest).
-2. En Burp: `Extensions › Installed › Add`.
-3. Extension type: **Java** y selecciona el JAR.
-4. Aparece la pestaña **SecretVars** en la barra principal.
+**1. Consigue el JAR.** Solo necesitas un JDK 17 o superior; Gradle se descarga solo.
 
-Requiere Burp Suite Professional o Community con soporte de la API Montoya (2023.x o posterior; compilado
-contra la API 2026.7).
+```bash
+git clone https://github.com/ElCyberCurioso/secretvars.git
+cd secretvars
+./gradlew build
+```
 
-## Uso rápido
+En Windows usa `gradlew.bat build`. El resultado queda en `build/libs/SecretVars-1.0.0.jar`.
 
-1. Pestaña **SecretVars › Añadir**: nombre `jwt`, valor `eyJhbGciOi...`.
-2. En una pestaña de Repeater escribe `Authorization: Bearer {{secret:jwt}}` (o *clic derecho ›
-   Extensions › SecretVars › Insertar variable*).
-3. Envía. El servidor recibe el token; la pestaña sigue mostrando el marcador.
-4. ¿Ha caducado el token? Selecciónalo en la respuesta del login › *clic derecho › SecretVars › Actualizar
-   valor con la selección › jwt*. Todas las pestañas usarán el nuevo a partir del siguiente envío.
+> Cuando haya versiones publicadas, podrás descargar el JAR ya compilado desde
+> [Releases](https://github.com/ElCyberCurioso/secretvars/releases).
 
-Ejemplo completo. Lo que guarda la pestaña de Repeater:
+**2. Cárgalo en Burp.** Ve a **Extensions › Installed › Add**, elige el tipo **Java** y selecciona el JAR.
+
+**3. Listo.** Verás la pestaña **SecretVars** en la barra principal.
+
+| Requisito  | Detalle                                                                               |
+|------------|---------------------------------------------------------------------------------------|
+| Burp Suite | Professional o Community, 2023.x o posterior. Comprobado con Community 2026.8         |
+| Java       | Para usarla, el que incluye Burp (17 o superior). Para compilarla, un JDK 17 o superior |
+
+## Primeros pasos
+
+1. Abre la pestaña **SecretVars** y pulsa **Añadir**. Nombre: `jwt`. Valor: tu token.
+2. En Repeater, escribe el marcador donde iría el token:
+
+   ```http
+   Authorization: Bearer {{secret:jwt}}
+   ```
+
+   También puedes insertarlo con clic derecho › **Extensions › SecretVars › Insertar variable**.
+3. Envía. El servidor recibe el token y tu pestaña sigue mostrando `{{secret:jwt}}`.
+
+### Un ejemplo completo
+
+Con `jwt` = `eyJhbGciOi...` y `password` = `S3cr3t!`, esto es lo que guardas en Repeater:
 
 ```http
 POST /api/login?debug={{secret:password|url}} HTTP/1.1
@@ -81,7 +129,7 @@ Content-Length: 45
 {"user":"admin","pass":"{{secret:password}}"}
 ```
 
-Lo que sale realmente hacia el servidor (`password` = `S3cr3t!`):
+Y esto es lo que recibe el servidor, con `Content-Length` ya ajustado:
 
 ```http
 POST /api/login?debug=S3cr3t%21 HTTP/1.1
@@ -93,130 +141,149 @@ Content-Length: 33
 {"user":"admin","pass":"S3cr3t!"}
 ```
 
-## Sintaxis y modificadores
+## Referencia
+
+### Marcadores
 
 ```
 {{secret:NOMBRE}}
 {{secret:NOMBRE|mod1|mod2}}
 ```
 
-- `NOMBRE`: letras, dígitos, `_`, `-` y `.` (distingue mayúsculas).
-- Válido en la línea de petición (ruta y query), nombres y valores de cabeceras, y cuerpo.
-- No colisiona con payloads de SSTI tipo `{{7*7}}`: solo se reconoce el prefijo exacto `{{secret:`.
+- El nombre admite letras, dígitos, `_`, `-` y `.`, y distingue mayúsculas de minúsculas.
+- Funciona en la línea de petición (ruta y query), en los nombres y valores de las cabeceras y en el cuerpo.
 
-| Modificador | Efecto                                               | Ejemplo                                       |
-|-------------|------------------------------------------------------|-----------------------------------------------|
-| `url`       | Percent-encoding de todo salvo `A-Z a-z 0-9 - _ . ~` | `?pwd={{secret:pass\|url}}`                   |
-| `b64`       | Base64 estándar                                      | `Authorization: Basic {{secret:creds\|b64}}`  |
-| `b64url`    | Base64 URL-safe sin padding (estilo JWT)             | `{{secret:payload\|b64url}}`                  |
-| `hex`       | Hexadecimal en minúsculas                            | `{{secret:key\|hex}}`                         |
-| `json`      | Escapado para insertar dentro de una cadena JSON     | `{"p":"{{secret:pass\|json}}"}`               |
+### Modificadores
 
-Se aplican de izquierda a derecha: `{{secret:creds|b64|url}}` codifica en Base64 y después en URL.
+Ejemplos con el valor `a"b?>~/1`:
 
-## Ámbitos
+| Modificador | Qué hace                                             | Resultado           |
+|-------------|------------------------------------------------------|---------------------|
+| `url`       | Percent-encoding de todo salvo `A-Z a-z 0-9 - _ . ~` | `a%22b%3F%3E~%2F1`  |
+| `b64`       | Base64 estándar                                      | `YSJiPz5+LzE=`      |
+| `b64url`    | Base64 URL-safe sin relleno, como en los JWT         | `YSJiPz5-LzE`       |
+| `hex`       | Hexadecimal en minúsculas                            | `6122623f3e7e2f31`  |
+| `json`      | Escapado para ir dentro de una cadena JSON           | `a\"b?>~/1`         |
 
-| Ámbito   | Dónde se guarda                 | Uso típico                                    |
-|----------|---------------------------------|-----------------------------------------------|
-| Proyecto | Fichero de proyecto `.burp`     | Credenciales y tokens de una auditoría        |
-| Global   | Preferencias de usuario de Burp | Claves que reutilizas en todos los proyectos  |
+Se aplican de izquierda a derecha: `{{secret:creds|b64|url}}` codifica primero en Base64 y después en URL. Para
+autenticación básica, guarda `usuario:contraseña` en `creds` y usa `Authorization: Basic {{secret:creds|b64}}`.
 
-Si existe el mismo nombre en ambos, **prevalece el de Proyecto** (el global aparece como "anulado"). Con un
-proyecto temporal, los secretos de ámbito Proyecto solo duran la sesión.
+### Ámbitos
 
-## Menú contextual
+| Ámbito       | Dónde se guarda                 | Para qué                                      |
+|--------------|---------------------------------|-----------------------------------------------|
+| **Proyecto** | Fichero de proyecto `.burp`     | Credenciales y tokens de una auditoría        |
+| **Global**   | Preferencias de usuario de Burp | Claves que reutilizas en todos los proyectos  |
 
-`Clic derecho › Extensions › SecretVars` en cualquier editor de mensajes:
+Si un nombre existe en ambos, **gana el de Proyecto** y el global aparece como «anulado».
 
-| Opción                               | Dónde                               | Qué hace                                                            |
-|--------------------------------------|-------------------------------------|---------------------------------------------------------------------|
-| Insertar variable ▸                  | Petición editable (Repeater, Intercept) | Inserta el marcador en el cursor o sustituye la selección       |
-| Convertir selección en secreto…      | Petición editable                   | Crea el secreto con lo seleccionado y lo reemplaza por el marcador  |
-| Crear secreto con la selección…      | Visores de solo lectura y respuestas | Crea el secreto con lo seleccionado                                |
-| Actualizar valor con la selección ▸  | Cualquier editor, incluidas respuestas | Asigna lo seleccionado a un secreto existente                    |
+> [!NOTE]
+> En un proyecto temporal (el único tipo disponible en Burp Community), los secretos de ámbito Proyecto duran
+> lo que dure la sesión. Usa el ámbito Global para conservarlos.
 
-Además, cuando una petición contiene marcadores aparece una pestaña **SecretVars** junto a *Pretty / Raw /
-Hex* que muestra la petición resuelta, las variables resueltas y las no definidas. Los valores van
-enmascarados salvo que marques **Mostrar valores reales**.
+### Menú contextual
 
-## Comportamiento detallado
+Clic derecho › **Extensions › SecretVars** en cualquier editor de mensajes:
 
-- **Variable no definida o modificador desconocido**: el marcador se envía literal y se registra un aviso
-  (una sola vez por variable) en la pestaña *Output* de la extensión.
-- **Content-Length**: si el cuerpo cambia de tamaño y hay una única cabecera `Content-Length` cuyo valor
-  coincidía con el cuerpo original, se recalcula. Si no coincidía (manipulación deliberada, pruebas de
-  request smuggling) o hay varias, **no se toca**.
-- **Transfer-Encoding: chunked**: los tamaños de chunk **no** se recalculan si el marcador está en el
-  cuerpo; se registra un aviso.
-- **HTTP/1.x**: todo lo que no sea un marcador se conserva byte a byte (orden y formato de cabeceras,
-  duplicados, bytes no ASCII).
-- **HTTP/2**: se usa la API estructurada (ruta, cabeceras, cuerpo) para conservar el protocolo.
+| Opción                              | Dónde                                     | Qué hace                                                       |
+|-------------------------------------|-------------------------------------------|----------------------------------------------------------------|
+| **Insertar variable**               | Peticiones editables                      | Inserta el marcador en el cursor o sustituye la selección      |
+| **Convertir selección en secreto…** | Peticiones editables                      | Crea el secreto y cambia la selección por su marcador          |
+| **Crear secreto con la selección…** | Respuestas y visores de solo lectura      | Crea el secreto con el texto seleccionado                      |
+| **Actualizar valor con la selección** | Cualquier editor, incluidas las respuestas | Asigna el texto seleccionado a un secreto existente          |
+
+<details>
+<summary><b>Comportamiento en casos especiales</b></summary>
+
+<br>
+
+- **Variable no definida o modificador desconocido**: el marcador se envía tal cual y se registra un aviso, una
+  sola vez, en la pestaña *Output* de la extensión.
+- **`Content-Length`**: se recalcula si hay una única cabecera y su valor coincidía con el cuerpo original. Si no
+  coincidía o hay varias, no se toca.
+- **`Transfer-Encoding: chunked`**: si el marcador está en el cuerpo, los tamaños de chunk no se recalculan; se
+  registra un aviso.
+- **HTTP/1.x**: se conservan el orden y el formato de las cabeceras, los duplicados y los bytes no ASCII.
+- **HTTP/2**: se usa la API estructurada de Burp (ruta, cabeceras y cuerpo) para mantener el protocolo.
 - **Valores**: se insertan en UTF-8. La sustitución no es recursiva.
-- **Errores**: ante cualquier fallo interno la petición sale sin modificar; nunca se bloquea el tráfico.
-- **Scanner / Intruder**: si un payload queda pegado a un marcador (`{{secret:token}}'`), el marcador se
-  resuelve igualmente y el payload queda pegado al valor real.
+- **Scanner e Intruder**: si un payload queda pegado a un marcador (`{{secret:token}}'`), el marcador se resuelve
+  igualmente y el payload queda pegado al valor real.
 
-## Seguridad
+</details>
 
-- Los valores se guardan **sin cifrar** en el fichero de proyecto (ámbito Proyecto) o en las preferencias
-  de usuario de Burp (ámbito Global). Trata ambos como material sensible.
-- Las peticiones realmente enviadas (Logger, historial del Proxy, resultados de Intruder/Scanner) sí
-  contienen el valor: el servidor lo necesita. Lo que no lo contiene es el editor de Repeater.
-- Para informar de una vulnerabilidad en la extensión, consulta [SECURITY.md](SECURITY.md).
+## Seguridad y privacidad
 
-## Compilar desde el código fuente
+SecretVars mantiene las credenciales fuera de los editores y de sus propios registros, que solo contienen
+nombres de variable. Tampoco hace conexiones por su cuenta: solo modifica las peticiones que ya envía Burp.
 
-Requiere JDK 17 o superior. El wrapper descarga Gradle automáticamente.
+> [!IMPORTANT]
+> **No es un gestor de contraseñas.** Ten en cuenta dos cosas:
+>
+> - Los valores se guardan **sin cifrar** en el fichero `.burp` o en las preferencias de Burp. Trata ambos como
+>   material sensible.
+> - Las peticiones ya enviadas (Logger, historial del Proxy, resultados de Intruder y Scanner) **sí contienen el
+>   valor real**, porque es lo que recibe el servidor. Una respuesta también puede reflejarlo.
+
+El modelo de seguridad completo y la forma de comunicar una vulnerabilidad están en [SECURITY.md](SECURITY.md).
+
+## Preguntas frecuentes
+
+**¿Tengo que editar mis pestañas cuando cambio un valor?**
+No. El siguiente envío de cualquier pestaña usa el valor vigente en ese momento.
+
+**¿Interfiere con mis payloads de SSTI?**
+No. Solo se reconoce el prefijo exacto `{{secret:`; algo como `{{7*7}}` se envía intacto.
+
+**¿Puedo compartir una petición de Repeater con un compañero?**
+Sí: la petición lleva el marcador, no el valor. Tu compañero necesitará definir un secreto con el mismo nombre.
+No compartas el fichero `.burp` si contiene secretos de ámbito Proyecto.
+
+**¿Puedo desactivarla un momento?**
+Sí, con la casilla **Sustitución activada**. También puedes excluir herramientas concretas.
+
+**He escrito mal el nombre de una variable, ¿qué se envía?**
+El marcador literal. Encontrarás un aviso en la pestaña *Output* de la extensión.
+
+## Desarrollo
+
+¿Quieres proponer una mejora o corregir un error? Empieza por [CONTRIBUTING.md](CONTRIBUTING.md). Los cambios de
+cada versión están en [CHANGELOG.md](CHANGELOG.md).
+
+<details>
+<summary><b>Compilar, probar y publicar</b></summary>
+
+<br>
 
 ```bash
-./gradlew build                 # compila, ejecuta las pruebas y genera build/libs/SecretVars-<versión>.jar
+./gradlew build                 # compila, ejecuta las pruebas y genera el JAR en build/libs/
 ./gradlew coreTests             # motor de sustitución, reescritura HTTP/1 y almacén
 ./gradlew handlerSimulation     # flujo Repeater -> HttpHandler con una API Montoya simulada
 ```
 
-En Windows usa `gradlew.bat`.
+| Ruta                         | Contenido                                                     |
+|------------------------------|---------------------------------------------------------------|
+| `src/main/java/secretvars/core/` | Motor, reescritura HTTP/1 y almacén, sin dependencias de Burp |
+| `src/main/java/secretvars/burp/` | `HttpHandler`, menú contextual, pestaña del editor y ajustes  |
+| `src/main/java/secretvars/ui/`   | Pestaña de gestión y diálogo de edición                       |
+| `src/test/java/secretvars/`      | Pruebas autocontenidas y simulación de la API                 |
+| `.github/workflows/`             | Integración continua y publicación de versiones               |
 
-### Estructura
-
-```
-.
-├── .github/
-│   ├── workflows/build.yml        CI: compila y prueba en cada push / PR
-│   ├── workflows/release.yml      Publica el JAR en Releases al crear un tag vX.Y.Z
-│   ├── ISSUE_TEMPLATE/            Formularios de bug y propuesta
-│   ├── pull_request_template.md
-│   └── dependabot.yml             Actualizaciones de Montoya API, Gradle y Actions
-├── gradle/wrapper/                Gradle wrapper
-├── src/main/java/secretvars/
-│   ├── SecretVarsExtension.java   Punto de entrada (BurpExtension)
-│   ├── core/                      Lógica sin dependencias de Burp (motor, reescritura, almacén)
-│   ├── burp/                      HttpHandler, menú contextual, pestaña del editor, ajustes
-│   └── ui/                        Pestaña de gestión y diálogo de edición
-├── src/test/java/secretvars/      Pruebas autocontenidas y simulación de la API
-├── build.gradle
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-└── LICENSE
-```
-
-### Publicar una versión
+Para publicar una versión, añade su entrada en `CHANGELOG.md` con el formato `## [1.1.0] - AAAA-MM-DD` y sube el
+tag:
 
 ```bash
-# 1. Añade la entrada en CHANGELOG.md con el formato "## [1.1.0] - AAAA-MM-DD"
 git tag v1.1.0
 git push origin v1.1.0
 ```
 
-El workflow `release.yml` compila con esa versión, ejecuta las pruebas y crea la release con el JAR adjunto
-y las notas de la sección correspondiente del CHANGELOG.
+El workflow `release.yml` compila, ejecuta las pruebas y crea la release con el JAR adjunto y las notas del
+CHANGELOG.
 
-## Contribuir
-
-Las propuestas y correcciones son bienvenidas. Lee [CONTRIBUTING.md](CONTRIBUTING.md) antes de abrir un PR.
+</details>
 
 ## Licencia
 
 [MIT](LICENSE) © ElCyberCurioso.
 
 Burp Suite y la API Montoya son propiedad de PortSwigger Ltd. Este proyecto no está afiliado a PortSwigger.
+Las capturas usan datos ficticios.
