@@ -8,13 +8,7 @@ sección de cada versión como notas de la release.
 
 ## [Unreleased]
 
-### Corregido
-
-- Los textos de ayuda de la pestaña SecretVars, el diálogo de secretos y la vista resuelta mostraban código HTML
-  en lugar del texto, porque Burp desactiva el HTML en los componentes de las extensiones. El diálogo también se
-  abría mucho más ancho de lo necesario.
-
-## [1.0.0] - 2026-11-18
+## [1.0.0] - 2027-01-01
 
 ### Añadido
 
@@ -27,6 +21,12 @@ sección de cada versión como notas de la release.
 - Pestaña de vista resuelta en el editor de peticiones.
 - Recalculado de `Content-Length` que respeta manipulaciones deliberadas; aviso en cuerpos chunked.
 - Soporte de HTTP/1.x (reescritura byte a byte) y HTTP/2 (API estructurada).
+
+### Corregido
+
+- Los textos de ayuda de la pestaña SecretVars, el diálogo de secretos y la vista resuelta mostraban código HTML
+  en lugar del texto, porque Burp desactiva el HTML en los componentes de las extensiones. El diálogo también se
+  abría mucho más ancho de lo necesario.
 
 [Unreleased]: https://github.com/ElCyberCurioso/secretvars/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/ElCyberCurioso/secretvars/releases/tag/v1.0.0
