@@ -8,6 +8,7 @@ La extensión de Burp Suite que guarda tokens, API keys y contraseñas en un ún
 y los inserta en cada petición justo en el momento de enviarla.
 
 [![Build](https://github.com/ElCyberCurioso/secretvars/actions/workflows/build.yml/badge.svg)](https://github.com/ElCyberCurioso/secretvars/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/ElCyberCurioso/secretvars?label=release)](https://github.com/ElCyberCurioso/secretvars/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Java 17+](https://img.shields.io/badge/java-17%2B-orange)
 ![Burp Montoya API](https://img.shields.io/badge/Burp-Montoya%20API-ff6633)
@@ -87,18 +88,9 @@ enmascarados hasta que marques **Mostrar valores reales**.
 
 ## Instalación
 
-**1. Consigue el JAR.** Solo necesitas un JDK 17 o superior; Gradle se descarga solo.
-
-```bash
-git clone https://github.com/ElCyberCurioso/secretvars.git
-cd secretvars
-./gradlew build
-```
-
-En Windows usa `gradlew.bat build`. El resultado queda en `build/libs/SecretVars-1.0.0.jar`.
-
-> Cuando haya versiones publicadas, podrás descargar el JAR ya compilado desde
-> [Releases](https://github.com/ElCyberCurioso/secretvars/releases).
+**1. Descarga el JAR.** Lo tienes en la
+[última versión publicada](https://github.com/ElCyberCurioso/secretvars/releases/latest), con el nombre
+`SecretVars-x.y.z.jar`.
 
 **2. Cárgalo en Burp.** Ve a **Extensions › Installed › Add**, elige el tipo **Java** y selecciona el JAR.
 
@@ -107,7 +99,7 @@ En Windows usa `gradlew.bat build`. El resultado queda en `build/libs/SecretVars
 | Requisito  | Detalle                                                                               |
 |------------|---------------------------------------------------------------------------------------|
 | Burp Suite | Professional o Community, 2023.x o posterior. Comprobado con Community 2026.8         |
-| Java       | Para usarla, el que incluye Burp (17 o superior). Para compilarla, un JDK 17 o superior |
+| Java       | El que incluye Burp (17 o superior). No hay que instalar nada más                      |
 
 ## Primeros pasos
 
@@ -263,7 +255,11 @@ cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 <br>
 
+Necesitas un JDK 17 o superior; Gradle se descarga solo. En Windows usa `gradlew.bat`.
+
 ```bash
+git clone https://github.com/ElCyberCurioso/secretvars.git
+cd secretvars
 ./gradlew build                 # compila, ejecuta las pruebas y genera el JAR en build/libs/
 ./gradlew coreTests             # motor de sustitución, reescritura HTTP/1 y almacén
 ./gradlew handlerSimulation     # flujo Repeater -> HttpHandler con una API Montoya simulada
